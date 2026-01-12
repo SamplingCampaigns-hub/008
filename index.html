@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Listerine Sampling 100ml</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Lexend', sans-serif; background-color: #f0e6ff; -webkit-tap-highlight-color: transparent; }
+        .bg-purple-deep { background: linear-gradient(135deg, #4c1d95 0%, #2e1065 100%); }
+        .success-zoom { animation: zoomIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes zoomIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .logo-box { min-width: 240px; white-space: nowrap; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <div id="app-container" class="w-full max-w-md min-h-screen flex flex-col relative overflow-hidden">
+        
+        <!-- MÀN HÌNH CHỜ (LOADING) -->
+        <div id="view-loading" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-[100] flex flex-col items-center justify-center hidden">
+            <div class="flex flex-col items-center gap-4">
+                <div class="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-purple-900 font-bold text-sm tracking-widest uppercase">Đang xử lý...</p>
+            </div>
+        </div>
+
+        <!-- VIEW 1: ĐĂNG KÝ (HIỆN NGAY LẬP TỨC) -->
+        <div id="view-register" class="flex-grow flex flex-col p-6 pt-10 animate-in fade-in duration-300">
+            <div class="text-center mb-8 flex flex-col items-center">
+                <div class="logo-box bg-purple-700 text-white px-10 py-5 rounded-[1.5rem] shadow-2xl mb-6 transform -rotate-1">
+                    <span class="font-black text-3xl italic tracking-tighter uppercase">LISTERINE®</span>
+                </div>
+                <h1 class="text-2xl font-black text-purple-950 uppercase leading-tight italic">ĐĂNG KÝ NHẬN NGAY QUÀ TẶNG 100ml</h1>
+                <div class="mt-4 flex items-center justify-center gap-2 text-purple-700 font-bold bg-white/60 py-2 px-6 rounded-full border border-white backdrop-blur-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span id="display-store-name" class="text-[11px] uppercase tracking-wider italic">Xác định địa điểm...</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-[2.5rem] shadow-2xl border border-white relative overflow-hidden mb-10">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-purple-500 to-purple-800"></div>
+                <form id="form-registration" class="space-y-6">
+                    <div>
+                        <label class="text-[10px] font-black text-purple-400 uppercase tracking-[0.15em] mb-2 block ml-1">Số điện thoại *</label>
+                        <input required type="tel" id="phone" placeholder="0xxx xxx xxx" class="w-full px-6 py-4 bg-purple-50 rounded-2xl border-2 border-transparent focus:bg-white focus:border-purple-600 transition-all font-bold text-purple-950 outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-purple-400 uppercase tracking-[0.15em] mb-2 block ml-1">Email</label>
+                        <input type="email" id="email" placeholder="example@email.com" class="w-full px-6 py-4 bg-purple-50 rounded-2xl border-2 border-transparent focus:bg-white focus:border-purple-600 transition-all font-bold text-purple-950 outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-purple-400 uppercase tracking-[0.15em] mb-2 block ml-1">Tuổi *</label>
+                        <select required id="age" class="w-full px-6 py-4 bg-purple-50 rounded-2xl border-2 border-transparent focus:bg-white focus:border-purple-600 transition-all font-bold text-purple-950 outline-none appearance-none shadow-sm">
+                            <option value="">Chọn nhóm tuổi</option>
+                            <option value="Dưới 18">Dưới 18</option>
+                            <option value="18 - 25">18 - 25</option>
+                            <option value="26 - 35">26 - 35</option>
+                            <option value="Trên 35">Trên 35</option>
+                        </select>
+                    </div>
+                    <div id="error-message" class="hidden text-red-500 text-xs font-bold p-3 bg-red-50 rounded-xl border border-red-100 italic text-center"></div>
+                    <button type="submit" id="submit-btn" class="w-full bg-purple-700 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-purple-300 active:scale-95 transition-all">
+                        XÁC NHẬN NHẬN QUÀ
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW 2: THÀNH CÔNG -->
+        <div id="view-success" class="hidden flex-grow flex flex-col items-center justify-center p-6 text-center success-zoom">
+            <div class="bg-white p-10 rounded-[3rem] shadow-2xl border-t-[12px] border-purple-700 w-full max-w-sm">
+                <div class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </div>
+                <h2 class="text-3xl font-black text-purple-950 mb-3 uppercase italic tracking-tighter">Thành Công!</h2>
+                <p class="text-slate-500 text-sm mb-10 px-4 leading-relaxed font-medium">Hãy đưa màn hình này cho nhân viên tại quầy để nhận ngay 01 chai <b>Listerine 100ml</b>.</p>
+                
+                <div class="bg-purple-900 rounded-[2.5rem] p-10 mb-8 shadow-inner ring-[12px] ring-purple-50 relative overflow-hidden">
+                    <p class="text-[11px] font-bold text-purple-400 uppercase mb-4 tracking-[0.4em]">Mã Xác Nhận</p>
+                    <p id="gift-code-display" class="text-5xl font-black text-white font-mono tracking-tighter">-----</p>
+                </div>
+                <div class="inline-block bg-purple-100 px-6 py-3 rounded-2xl border border-purple-200 text-purple-900 font-black text-[10px] uppercase italic tracking-widest">
+                    <span id="success-store-name">Cửa hàng: ...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: LOGIN ADMIN -->
+        <div id="view-login" class="hidden fixed inset-0 bg-[#1E1B4B] z-[110] flex items-center justify-center p-6">
+            <div class="bg-white p-8 rounded-[2rem] w-full max-w-sm text-center shadow-2xl">
+                <h3 class="text-xl font-black text-slate-800 uppercase mb-2">Quản trị viên</h3>
+                <p class="text-slate-500 text-sm mb-4">Nhập mã PIN để truy cập dữ liệu</p>
+                <input type="password" id="admin-pin" placeholder="****" class="w-full p-4 bg-slate-100 rounded-2xl mb-4 text-center font-black tracking-widest outline-none border-2 border-transparent focus:border-purple-600 transition-all">
+                <div class="flex gap-2">
+                    <button onclick="switchView('register')" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600">Hủy</button>
+                    <button onclick="verifyAdmin()" class="flex-1 bg-purple-700 text-white py-4 rounded-2xl font-bold shadow-lg active:scale-95 text-sm uppercase">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: DASHBOARD ADMIN -->
+        <div id="view-admin" class="hidden fixed inset-0 bg-slate-50 z-[120] overflow-auto p-4 md:p-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-black text-purple-900 italic uppercase">QUẢN TRỊ DỮ LIỆU</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportCSV()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-md hover:bg-green-700 uppercase tracking-wider">Xuất Excel</button>
+                        <button onclick="switchView('register')" class="bg-slate-300 px-4 py-2 rounded-lg font-bold text-xs hover:bg-slate-400 uppercase tracking-wider">Thoát</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="p-4 font-black text-slate-400 uppercase text-[10px]">Thời gian</th>
+                                <th class="p-4 font-black text-slate-400 uppercase text-[10px]">SĐT</th>
+                                <th class="p-4 font-black text-slate-400 uppercase text-[10px]">Quán</th>
+                                <th class="p-4 font-black text-slate-400 uppercase text-[10px]">Mã Quà</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tr><td colspan="4" class="p-10 text-center text-slate-400 italic">Đang tải dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="mt-auto pt-10 pb-10 flex flex-col items-center gap-4">
+            <div ondblclick="switchView('login')" class="flex items-center gap-4 text-purple-300 opacity-50 cursor-pointer select-none group active:opacity-100 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-active:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                <div class="w-px h-4 bg-purple-200"></div>
+                <span class="text-[10px] font-black uppercase tracking-widest">Dữ liệu được bảo mật bởi Google Cloud</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const ADMIN_PIN = "2026";
+        const STORES = {
+            'cafe_01': 'The Coffee House - LVS',
+            'cafe_02': 'Highlands - Pasteur',
+            'cafe_03': 'Starbucks - Quận 7',
+            'cafe_04': 'Phúc Long - Bình Thạnh',
+            'cafe_05': 'Bamos - Dương Quảng Hàm'
+        };
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'listerine-100ml-v4';
+
+        let currentStoreId = 'cafe_01';
+        let currentUser = null;
+        let adminData = [];
+        let isFirebaseReady = false;
+
+        // --- KHỞI TẠO ---
+        (function fastInit() {
+            const params = new URLSearchParams(window.location.search);
+            const s = params.get('store');
+            if (s && STORES[s]) currentStoreId = s;
+            
+            document.addEventListener("DOMContentLoaded", () => {
+                document.getElementById('display-store-name').innerText = STORES[currentStoreId];
+            });
+
+            // Tự động vào Success nếu đã có trong Cache
+            const cachedData = localStorage.getItem('listerine_claimed_v4');
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    setTimeout(() => showSuccessUI(parsed), 50);
+                } catch(e) {}
+            }
+
+            // Init Firebase
+            auth.signInAnonymously().then(cred => {
+                currentUser = cred.user;
+                isFirebaseReady = true;
+                
+                if (!cachedData) {
+                    db.collection('artifacts').doc(appId).collection('public').doc('data').collection('devices').doc(currentUser.uid).get()
+                        .then(snap => {
+                            if (snap.exists) {
+                                const data = snap.data();
+                                localStorage.setItem('listerine_claimed_v4', JSON.stringify(data));
+                                showSuccessUI(data);
+                            } else {
+                                switchView('register');
+                            }
+                        }).catch(() => switchView('register'));
+                }
+            }).catch(err => {
+                console.warn("Mạng chậm, chế độ dự phòng.");
+                isFirebaseReady = true;
+                switchView('register');
+            });
+        })();
+
+        // Hàm chuyển View cải tiến (Luôn xử lý Loading)
+        function switchView(viewName) {
+            const views = ['view-loading', 'view-register', 'view-success', 'view-login', 'view-admin'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById('view-' + viewName);
+            if (target) target.classList.remove('hidden');
+            
+            if (viewName === 'admin') loadAdminRealtime();
+        }
+
+        function showSuccessUI(data) {
+            const codeEl = document.getElementById('gift-code-display');
+            const storeEl = document.getElementById('success-store-name');
+            if (codeEl) codeEl.innerText = data.giftCode || '---';
+            if (storeEl) storeEl.innerText = "Trạm: " + (data.storeName || 'Listerine');
+            switchView('success');
+        }
+
+        function verifyAdmin() {
+            if (document.getElementById('admin-pin').value === ADMIN_PIN) {
+                switchView('admin');
+            } else {
+                alert("Mã PIN không chính xác!");
+            }
+        }
+
+        // --- SUBMIT ---
+        document.getElementById('form-registration').onsubmit = async (e) => {
+            e.preventDefault();
+            
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const age = document.getElementById('age').value;
+            const btn = document.getElementById('submit-btn');
+            const errorDiv = document.getElementById('error-message');
+
+            if(!/^\d{10,11}$/.test(phone)) {
+                errorDiv.innerText = "Số điện thoại không hợp lệ.";
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            switchView('loading'); // Chuyển sang loading
+            errorDiv.classList.add('hidden');
+
+            try {
+                if (!isFirebaseReady || !currentUser) throw new Error("Hệ thống đang bận, vui lòng thử lại sau vài giây.");
+
+                const publicPath = db.collection('artifacts').doc(appId).collection('public').doc('data');
+                
+                // Rule 2: Chặn trùng
+                const phoneCheck = await publicPath.collection('phones').doc(phone).get();
+                if (phoneCheck.exists) throw new Error("Số điện thoại này đã nhận mẫu thử rồi!");
+
+                const giftCode = 'LIS' + Math.random().toString(36).substring(2, 7).toUpperCase();
+                const payload = {
+                    phone, email: email || '—', age, 
+                    giftCode, storeId: currentStoreId, storeName: STORES[currentStoreId],
+                    uid: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                const batch = db.batch();
+                batch.set(publicPath.collection('registrations').doc(giftCode), payload);
+                batch.set(publicPath.collection('phones').doc(phone), { uid: currentUser.uid });
+                batch.set(publicPath.collection('devices').doc(currentUser.uid), payload);
+
+                await batch.commit();
+                
+                localStorage.setItem('listerine_claimed_v4', JSON.stringify(payload));
+                
+                // Chuyển sang UI thành công sau khi ghi xong
+                showSuccessUI(payload);
+
+            } catch (err) {
+                switchView('register'); // Quay lại form nếu lỗi
+                errorDiv.innerText = err.message;
+                errorDiv.classList.remove('hidden');
+            }
+        };
+
+        // --- ADMIN REALTIME ---
+        function loadAdminRealtime() {
+            if (!currentUser) return;
+            const table = document.getElementById('admin-table-body');
+            
+            db.collection('artifacts').doc(appId).collection('public').doc('data').collection('registrations')
+                .onSnapshot(snapshot => {
+                    adminData = snapshot.docs.map(doc => doc.data());
+                    adminData.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                    
+                    if (adminData.length === 0) {
+                        table.innerHTML = '<tr><td colspan="4" class="p-10 text-center text-slate-400 italic">Chưa có dữ liệu.</td></tr>';
+                        return;
+                    }
+
+                    table.innerHTML = adminData.map(d => `
+                        <tr class="hover:bg-purple-50 transition-colors text-xs">
+                            <td class="p-4 text-slate-400">${d.createdAt?.toDate().toLocaleString('vi-VN') || 'Mới'}</td>
+                            <td class="p-4 font-bold text-slate-800">${d.phone}</td>
+                            <td class="p-4 font-bold text-purple-700">${d.storeName}</td>
+                            <td class="p-4 text-center"><span class="bg-purple-100 text-purple-900 px-2 py-1 rounded font-mono font-black">${d.giftCode}</span></td>
+                        </tr>
+                    `).join('');
+                }, err => {
+                    console.error(err);
+                });
+        }
+
+        function exportCSV() {
+            if(adminData.length === 0) return;
+            let csv = "\uFEFFThời gian,Số điện thoại,Quán,Tuổi,Email,Mã Quà\n";
+            adminData.forEach(d => {
+                const time = d.createdAt?.toDate().toLocaleString('vi-VN').replace(/,/g, '') || '';
+                csv += `"${time}","'${d.phone}","${d.storeName}","${d.age}","${d.email}","${d.giftCode}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Report_Listerine_V4.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
